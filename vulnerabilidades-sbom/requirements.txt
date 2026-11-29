@@ -3,3 +3,6 @@ pandas
 python-terrier
 ir_measures
 scipy
+sentence-transformers
+faiss-cpu
+matplotlib

@@ -8,8 +8,9 @@ from typing import Iterator
 class PaqueteAfectado:
     """
     Un paquete afectado por un aviso: gestor (ecosystem), nombre y versiones.
-    OSV casi siempre trae la lista explícita de versiones afectadas; cuando no,
-    quedan solo los rangos (introduced / fixed / last_affected).
+    En npm casi todos los avisos traen solo rangos SEMVER (introduced / fixed /
+    last_affected); la lista explícita de versiones aparece en pocos (747 de
+    9.989 paquetes afectados en los avisos con CVE, OSV del 22/11/2026).
     """
 
     ecosistema: str

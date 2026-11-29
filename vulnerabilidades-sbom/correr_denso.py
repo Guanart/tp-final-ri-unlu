@@ -16,13 +16,24 @@ def main():
     parser.add_argument("--indice", default="datos/indices/denso")
     parser.add_argument("--modelo", default=IndiceDenso.MODELO)
     parser.add_argument(
+        "--plantilla",
+        default=IndiceDenso.PLANTILLA,
+        help="Texto de la consulta; {paquete} se reemplaza por el nombre.",
+    )
+    parser.add_argument(
+        "--reordenar",
+        default="",
+        help="Corrida TREC a reordenar en vez de buscar en todo el corpus.",
+    )
+    parser.add_argument("--profundidad", type=int, default=100)
+    parser.add_argument(
         "--particion", default="desarrollo", choices=["desarrollo", "prueba"]
     )
     parser.add_argument("--resultados", default="resultados")
     parser.add_argument("--nombre", default="denso")
     args = parser.parse_args()
 
-    indice = IndiceDenso(args.indice, args.modelo)
+    indice = IndiceDenso(args.indice, args.modelo, args.plantilla)
     if not indice.existe():
         print(
             "[INFO] Codificando el corpus (en CPU tarda bastante, se hace una sola vez)..."
@@ -34,7 +45,12 @@ def main():
         for c in ColeccionPrueba.cargar_consultas(args.coleccion)
         if c["particion"] == args.particion
     ]
-    corrida = indice.buscar(consultas)
+    if args.reordenar:
+        corrida = indice.reordenar(
+            pt.io.read_results(args.reordenar), consultas, args.profundidad
+        )
+    else:
+        corrida = indice.buscar(consultas)
     os.makedirs(args.resultados, exist_ok=True)
     destino = f"{args.resultados}/{args.particion}-{args.nombre}.run"
     pt.io.write_results(corrida, destino)

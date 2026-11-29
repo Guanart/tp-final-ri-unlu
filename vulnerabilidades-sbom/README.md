@@ -6,7 +6,7 @@ de software (gestor de paquetes y nombre), recuperar las CVE que lo afectan.
 
 Desde abril de 2026 la NVD dejó de cargar CPE para buena parte de las CVE nuevas, así que el
 cruce "inventario -> NVD" por CPE deja de encontrar cosas. Acá se prueba qué tan bien funciona
-recuperar por texto (TF-IDF, BM25, modelos de lenguaje, denso con FAISS e híbrido).
+recuperar por texto (TF-IDF, BM25, denso con FAISS e híbrido).
 
 - Documentos: registros CVE de la NVD (API 2.0).
 - Juicios de relevancia: base OSV (avisos de GitHub, PyPI, Go, etc.), que vincula cada aviso
@@ -93,3 +93,54 @@ python3 -m evaluar --corridas BM25=resultados/desarrollo-BM25.run \
 ```
 `evaluar` compara cada corrida contra la de base (BM25 por defecto) con t pareada y Wilcoxon,
 y ajusta los p-valores con Holm por la cantidad total de comparaciones.
+
+## Ajuste de parámetros (solo sobre desarrollo)
+```bash
+# Ejecutar desde vulnerabilidades-sbom/
+python3 -m ajustar_bm25 --salida resultados/ajuste-bm25-palabras.tsv
+python3 -m ajustar_bm25 --tokenizacion ngramas --n 4 --indice datos/indices/ngramas4 \
+    --salida resultados/ajuste-bm25-ngramas4.tsv
+# Plantilla de la consulta del denso y reordenamiento de los 100 primeros de BM25
+python3 -m correr_denso --plantilla "{paquete}" --nombre denso_nombre
+python3 -m correr_denso --plantilla "{paquete}" --nombre reorden100 \
+    --reordenar resultados/desarrollo-BM25_ngramas4_ajustado.run --profundidad 100
+```
+Lo que se eligió, y por qué, está en `notas/configuracion-congelada.md`, que se commiteó antes
+de correr la partición de prueba.
+
+## Partición de prueba
+```bash
+# Ejecutar desde vulnerabilidades-sbom/. Se corre una sola vez.
+./correr_prueba.sh
+# Curvas de precisión y exhaustividad y diferencia de AP por consulta contra BM25
+R=resultados/prueba
+python3 -m graficos --particion prueba --salida resultados/prueba-final \
+    --corridas BM25=$R-BM25_ajustado.run TF_IDF=$R-TF_IDF.run TF_IDF_ng4=$R-TF_IDF_ngramas4.run \
+    BM25_ng4=$R-BM25_ngramas4_ajustado.run denso=$R-denso_nombre.run RRF=$R-RRF_k10.run \
+    reorden=$R-reorden100.run
+```
+Los resultados y su lectura están en `notas/prueba.md`.
+
+## Auditoría de los juicios
+```bash
+# Ejecutar desde vulnerabilidades-sbom/
+python3 -m muestra_auditoria --corrida resultados/desarrollo-BM25_ngramas4_ajustado.run
+# completar la columna "juicio" de auditoria/muestra.tsv con si / no / dudoso y después:
+python3 -m resumir_auditoria
+```
+La muestra tiene 50 juicios positivos tomados al azar de toda la colección y 50 casos donde el
+mejor sistema puso una CVE no relevante entre los 10 primeros (consultas de desarrollo).
+La semilla es fija (2026), así que se puede regenerar igual.
+El criterio y el resultado están en `notas/auditoria.md`.
+
+## Caso de estudio
+```bash
+# SBOM y escaneo con Trivy de los servicios Node de Online Boutique v0.10.7
+cd caso-estudio && ./escanear.sh && cd ..
+python3 -m caso_estudio --b 0.75 --k1 0.3 --imagenes \
+    currencyservice=caso-estudio/sbom-currencyservice.json:caso-estudio/vulns-currencyservice.json \
+    paymentservice=caso-estudio/sbom-paymentservice.json:caso-estudio/vulns-paymentservice.json
+```
+Los SBOM y los reportes de Trivy del 29/11/2026 quedan versionados en `caso-estudio/`, porque
+la base de Trivy cambia todos los días y si se vuelven a generar dan otra cosa. La lectura está en
+`notas/caso-estudio.md`.

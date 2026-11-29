@@ -31,6 +31,18 @@ def main():
         "--particion", default="desarrollo", choices=["desarrollo", "prueba"]
     )
     parser.add_argument("--modelos", nargs="+", default=["BM25", "TF_IDF"])
+    parser.add_argument(
+        "--b",
+        type=float,
+        default=None,
+        help="b de BM25 (por defecto el de Terrier, 0.75).",
+    )
+    parser.add_argument(
+        "--k1",
+        type=float,
+        default=None,
+        help="k1 de BM25 (por defecto el de Terrier, 1.2).",
+    )
     parser.add_argument("--resultados", default="resultados")
     parser.add_argument(
         "--nombre", default="", help="Sufijo para los archivos de resultados."
@@ -60,7 +72,11 @@ def main():
     os.makedirs(args.resultados, exist_ok=True)
     filas = []
     for modelo in args.modelos:
-        corrida = indice.recuperador(modelo).transform(topicos)
+        if modelo == "BM25":
+            recuperador = indice.recuperador(modelo, b=args.b, k1=args.k1)
+        else:
+            recuperador = indice.recuperador(modelo)
+        corrida = recuperador.transform(topicos)
         destino = f"{args.resultados}/{args.particion}-{modelo}{args.nombre}.run"
         pt.io.write_results(corrida, destino)
         filas.extend(

@@ -101,13 +101,28 @@ class IndiceLexico:
         )
         indexador.index(self.documentos(ruta_jsonl))
 
-    def recuperador(self, modelo: str, k: int = 1000):
-        """modelo: un weighting model de Terrier, por ejemplo "BM25" o "TF_IDF"."""
+    def recuperador(
+        self, modelo: str, k: int = 1000, b: float = None, k1: float = None
+    ):
+        """
+        modelo: un weighting model de Terrier, por ejemplo "BM25" o "TF_IDF".
+        b y k1 son los parámetros de BM25. En Terrier b se pasa como el control
+        "c"; si no se indican quedan los valores por defecto (b=0.75, k1=1.2).
+        """
         propiedades = {}
         if self.tokenizacion == "ngramas":
             propiedades = {"tokeniser": "WhitespaceTokeniser", "termpipelines": ""}
+        controles = {}
+        if b is not None:
+            controles["c"] = str(b)
+        if k1 is not None:
+            controles["bm25.k_1"] = str(k1)
         return pt.terrier.Retriever(
-            self.carpeta, wmodel=modelo, num_results=k, properties=propiedades
+            self.carpeta,
+            wmodel=modelo,
+            num_results=k,
+            properties=propiedades,
+            controls=controles,
         )
 
     def consultas_df(self, consultas: list[dict]) -> pd.DataFrame:

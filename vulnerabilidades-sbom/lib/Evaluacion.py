@@ -1,9 +1,11 @@
 import ir_measures
 import pandas as pd
-from ir_measures import AP, P, R, RR, nDCG
+from ir_measures import AP, IPrec, P, R, RR, nDCG
 from scipy import stats
 
 METRICAS = [R @ 10, R @ 100, nDCG @ 10, AP, RR, P @ 10]
+# precisión interpolada en los 11 niveles de exhaustividad de trec_eval (0,0 a 1,0)
+CURVA_PR = [IPrec @ (i / 10) for i in range(11)]
 
 
 class Evaluacion:
@@ -26,7 +28,9 @@ class Evaluacion:
             if q.query_id in self.estrato
         ]
 
-    def por_consulta(self, corrida: pd.DataFrame) -> pd.DataFrame:
+    def por_consulta(
+        self, corrida: pd.DataFrame, metricas: list = METRICAS
+    ) -> pd.DataFrame:
         """Tabla consulta x métrica, con 0 para las consultas que no devolvieron nada."""
         corrida = corrida.rename(columns={"qid": "query_id", "docno": "doc_id"})
         corrida = corrida[["query_id", "doc_id", "score"]].astype(
@@ -34,7 +38,7 @@ class Evaluacion:
         )
         filas = [
             (m.query_id, str(m.measure), m.value)
-            for m in ir_measures.iter_calc(METRICAS, self.qrels, corrida)
+            for m in ir_measures.iter_calc(metricas, self.qrels, corrida)
         ]
         tabla = pd.DataFrame(filas, columns=["qid", "metrica", "valor"]).pivot(
             index="qid", columns="metrica", values="valor"

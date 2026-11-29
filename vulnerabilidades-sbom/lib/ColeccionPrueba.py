@@ -43,6 +43,11 @@ class ColeccionPrueba:
 
     La partición se decide con un hash del nombre del paquete, así sale siempre
     igual sin guardar una semilla y un paquete nunca cae en las dos.
+
+    Los nombres se pasan a minúsculas. OSV trae algunos paquetes repetidos con
+    otra capitalización (Openclaw y openclaw) y el buscador no distingue
+    mayúsculas, así que serían la misma consulta con juicios distintos, y
+    hasta podían caer una en cada partición.
     """
 
     ECOSISTEMA = "npm"
@@ -84,7 +89,7 @@ class ColeccionPrueba:
                 if paquete.ecosistema != self.ECOSISTEMA:
                     continue
                 for cve in aviso.cves:
-                    cves_por_paquete[paquete.nombre].add(cve)
+                    cves_por_paquete[paquete.nombre.lower()].add(cve)
 
         pares_osv = sum(len(c) for c in cves_por_paquete.values())
         fuera_del_corpus = set()
